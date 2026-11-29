@@ -20,6 +20,12 @@ install -m 0644 "$script_dir/patches/9521-qcom-ppe-flow-stable-tx-queue.patch" \
 cp "$script_dir/feeds.pinned" feeds.conf
 printf '%s\n' 'r38468+127-ecd9120f04-flow-affinity' > version
 
+if [[ -n "${LLVM_BPF_ARCHIVE:-}" ]]; then
+    tar --zstd -xf "$LLVM_BPF_ARCHIVE"
+    test "$(cat llvm-bpf/.llvm-version)" = 22.1.3
+    llvm-bpf/bin/clang --target=bpf -x c -c /dev/null -o /dev/null
+fi
+
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 bash package/utils/luci-app-be7000-wifi/prepare-luci.sh .
@@ -27,6 +33,10 @@ cp config.be7000-nand .config
 printf '\nCONFIG_CCACHE=y\n' >> .config
 make defconfig
 grep -qx 'CONFIG_TARGET_qualcommbe_ipq95xx_DEVICE_xiaomi_be7000-nand=y' .config
+if [[ -n "${LLVM_BPF_ARCHIVE:-}" ]]; then
+    grep -qx 'CONFIG_USE_LLVM_PREBUILT=y' .config
+    ! grep -qx 'CONFIG_USE_LLVM_BUILD=y' .config
+fi
 make download -j"$jobs"
 make -j"$jobs" V=s
 

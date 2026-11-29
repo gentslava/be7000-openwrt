@@ -26,7 +26,17 @@ jobs:
             genisoimage gettext git jq libelf-dev libncurses-dev libssl-dev \
             gperf help2man libtool libyaml-dev patch perl python3-dev python3-pyelftools \
             python3-setuptools rsync swig time unzip wget xsltproc zlib1g-dev \
-            device-tree-compiler u-boot-tools
+            device-tree-compiler u-boot-tools zstd
+      - name: Fetch the OpenWrt BPF compiler
+        run: |
+          name=llvm-bpf-22.1.3.Linux-x86_64.tar.zst
+          archive="$RUNNER_TEMP/$name"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://downloads.openwrt.org/snapshots/targets/x86/64/$name" \
+            --output "$archive"
+          printf '%s  %s\n' a4c5132995d5ab25f57854af4b3849a52270cdbbdd3769eba5f58f0f539f0041 "$archive" \
+            | sha256sum --check
+          printf 'LLVM_BPF_ARCHIVE=%s\n' "$archive" >> "$GITHUB_ENV"
       - name: Build and verify the NAND image
         run: bash lab/quarx-nand/build-nand.sh "$RUNNER_TEMP/be7000-openwrt" "$GITHUB_WORKSPACE/artifact"
       - name: Upload test candidate
