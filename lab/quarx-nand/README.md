@@ -6,6 +6,10 @@ stock bootloader. It uses GPL-licensed OpenWrt from the Quarx2k release commit
 snapshots around the release date. The build differs from that release in the
 choice of the EDMA transmit queue and in its build provenance.
 
+The firmware revision identifies the candidate commit. The router uses the
+base release's signed package feed, and CI checks that its kernel APK version
+matches that release's kernel ABI.
+
 The released driver chooses a TX queue from the running CPU. The candidate
 chooses it from the packet flow hash. The aim is to preserve order inside each
 flow while using multiple queues for independent flows.

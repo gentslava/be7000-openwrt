@@ -3,6 +3,8 @@ set -euo pipefail
 
 source_commit=e4cc90e1253faecc5ff29d1187ae1808ea404f04
 driver_commit=7723aff0ca77fa5c55c09f0eaab7b8a503a3d407
+base_revision=r38468+127-ecd9120f04
+base_kernel=6.18.60~e09e0ab8f31e117b6989f858bf366c8e-r1
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 tree=${1:?Specify a new OpenWrt build directory}
 output=${2:?Specify an output directory}
@@ -21,6 +23,11 @@ install -m 0644 "$script_dir/patches/9521-qcom-ppe-flow-stable-tx-queue.patch" \
 cp "$script_dir/feeds.pinned" feeds.conf
 # base-files uses the component after the last dash as an APK commit hash.
 printf 'r38468+128-%s\n' "${driver_commit:0:10}" > version
+
+# Quarx publishes packages under the base release, with a matching kernel ABI.
+package_feed=package/system/be7000-package-feed/files/92-be7000-packages
+sed -i 's|/packages/\$DISTRIB_REVISION/|/packages/'"$base_revision"'/|' "$package_feed"
+grep -qF "/packages/$base_revision/qualcommbe/ipq95xx/packages.adb" "$package_feed"
 
 if [[ -n "${LLVM_BPF_ARCHIVE:-}" ]]; then
     tar --zstd -xf "$LLVM_BPF_ARCHIVE"
@@ -48,6 +55,7 @@ make download -j"$jobs"
 make -j"$jobs" V=s
 
 images=bin/targets/qualcommbe/ipq95xx
+test -s "$images/packages/kernel-$base_kernel.apk"
 sysupgrade=$(find "$images" -maxdepth 1 -name '*-xiaomi_be7000-nand-squashfs-sysupgrade.bin')
 factory=$(find "$images" -maxdepth 1 -name '*-xiaomi_be7000-nand-squashfs-factory.ubi')
 test -s "$sysupgrade"
@@ -64,6 +72,7 @@ cp version "$output/version"
 cp "$script_dir/feeds.pinned" "$output/feeds.pinned"
 printf '%s\n' "$source_commit" > "$output/source-commit.txt"
 printf '%s\n' "$driver_commit" > "$output/driver-commit.txt"
+printf '%s\n' "$base_kernel" > "$output/kernel-abi.txt"
 (
     cd "$output"
     sha256sum *.bin *.ubi > SHA256SUMS
