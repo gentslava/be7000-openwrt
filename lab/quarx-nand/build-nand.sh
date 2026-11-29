@@ -27,6 +27,8 @@ if [[ -n "${LLVM_BPF_ARCHIVE:-}" ]]; then
 fi
 
 ./scripts/feeds update -a
+install -m 0644 "$script_dir/patches/902-pf-ring-bind-sockaddr-unsized.patch" \
+    feeds/packages/libs/libpfring/patches/902-pf-ring-bind-sockaddr-unsized.patch
 ./scripts/feeds install -a
 bash package/utils/luci-app-be7000-wifi/prepare-luci.sh .
 cp config.be7000-nand .config
