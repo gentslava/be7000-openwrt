@@ -2,6 +2,7 @@
 set -euo pipefail
 
 source_commit=e4cc90e1253faecc5ff29d1187ae1808ea404f04
+driver_commit=7723aff0ca77fa5c55c09f0eaab7b8a503a3d407
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 tree=${1:?Specify a new OpenWrt build directory}
 output=${2:?Specify an output directory}
@@ -18,7 +19,8 @@ test "$(git rev-parse HEAD)" = "$source_commit"
 install -m 0644 "$script_dir/patches/9521-qcom-ppe-flow-stable-tx-queue.patch" \
     target/linux/qualcommbe/patches-6.18/9521-qcom-ppe-flow-stable-tx-queue.patch
 cp "$script_dir/feeds.pinned" feeds.conf
-printf '%s\n' 'r38468+127-ecd9120f04-flow-affinity' > version
+# base-files uses the component after the last dash as an APK commit hash.
+printf 'r38468+128-%s\n' "${driver_commit:0:10}" > version
 
 if [[ -n "${LLVM_BPF_ARCHIVE:-}" ]]; then
     tar --zstd -xf "$LLVM_BPF_ARCHIVE"
@@ -33,6 +35,9 @@ install -m 0644 "$script_dir/patches/902-pf-ring-bind-sockaddr-unsized.patch" \
 bash package/utils/luci-app-be7000-wifi/prepare-luci.sh .
 cp config.be7000-nand .config
 printf '\nCONFIG_CCACHE=y\n' >> .config
+if [[ -n "${BE7000_CCACHE_DIR:-}" ]]; then
+    printf 'CONFIG_CCACHE_DIR="%s"\n' "$BE7000_CCACHE_DIR" >> .config
+fi
 make defconfig
 grep -qx 'CONFIG_TARGET_qualcommbe_ipq95xx_DEVICE_xiaomi_be7000-nand=y' .config
 if [[ -n "${LLVM_BPF_ARCHIVE:-}" ]]; then
@@ -58,6 +63,7 @@ cp .config "$output/config.buildinfo"
 cp version "$output/version"
 cp "$script_dir/feeds.pinned" "$output/feeds.pinned"
 printf '%s\n' "$source_commit" > "$output/source-commit.txt"
+printf '%s\n' "$driver_commit" > "$output/driver-commit.txt"
 (
     cd "$output"
     sha256sum *.bin *.ubi > SHA256SUMS

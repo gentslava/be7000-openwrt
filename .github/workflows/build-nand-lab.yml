@@ -37,7 +37,17 @@ jobs:
           printf '%s  %s\n' a4c5132995d5ab25f57854af4b3849a52270cdbbdd3769eba5f58f0f539f0041 "$archive" \
             | sha256sum --check
           printf 'LLVM_BPF_ARCHIVE=%s\n' "$archive" >> "$GITHUB_ENV"
+      - name: Restore compiler cache
+        id: compiler-cache
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/be7000-ccache
+          key: be7000-nand-ccache-v1-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: be7000-nand-ccache-v1-${{ runner.arch }}-
       - name: Build and verify the NAND image
+        env:
+          BE7000_CCACHE_DIR: ${{ runner.temp }}/be7000-ccache
         run: bash lab/quarx-nand/build-nand.sh "$RUNNER_TEMP/be7000-openwrt" "$GITHUB_WORKSPACE/artifact"
       - name: Upload test candidate
         uses: actions/upload-artifact@v4
@@ -45,3 +55,10 @@ jobs:
           name: be7000-nand-flow-affinity
           path: artifact/
           if-no-files-found: error
+      - name: Save compiler cache
+        if: ${{ !cancelled() && steps.compiler-cache.outputs.cache-primary-key != '' }}
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/be7000-ccache
+          key: ${{ steps.compiler-cache.outputs.cache-primary-key }}
