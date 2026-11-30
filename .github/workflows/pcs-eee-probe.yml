@@ -42,7 +42,7 @@ jobs:
           d="$GITHUB_WORKSPACE/pcs-eee-module"
           mkdir "$d"
           cp "$src/pcs_eee_lab.ko" "$d/"
-          test "$(readelf -SW "$d/pcs_eee_lab.ko" | awk '/\.gnu.linkonce.this_module[[:space:]]+PROGBITS/ {print $7}')" = 0002c0
+          test "$(readelf -SW "$d/pcs_eee_lab.ko" | awk '{for (i=1;i<=NF;i++) if ($i==".gnu.linkonce.this_module") print $(i+4)}')" = 0002c0
           test "$(modinfo -F vermagic "$d/pcs_eee_lab.ko" | sed 's/[[:space:]]*$//')" = '6.18.52 SMP mod_unload aarch64'
           readelf -h "$d/pcs_eee_lab.ko" | grep 'AArch64'
           (cd "$d" && sha256sum pcs_eee_lab.ko > SHA256SUMS)
