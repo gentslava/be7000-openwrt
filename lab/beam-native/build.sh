@@ -4,7 +4,7 @@ set -euo pipefail
 beam_commit=d3ad9bcd162c7e0fb45a39c1e06fecb4094ba7e9
 openwrt_commit=d958caff0c9ffa215dceb0718caad7d4955d8954
 revision=r20260929-d958caf
-lab_version=lab-d3ad9bc
+lab_version=lab-d3ad9bc-bql
 feed_base=main-d958caf
 target=qualcommbe/ipq95xx
 image="openwrt-qualcommbe-ipq95xx-xiaomi_be7000"
@@ -15,7 +15,8 @@ artifact="$repo/beam-image"
 git -C "$repo" merge-base --is-ancestor "$beam_commit" HEAD
 git -C "$repo" diff --exit-code "$beam_commit" HEAD -- . \
     ':(exclude).github/workflows/build-beam-image-lab.yml' \
-    ':(exclude)lab/beam-native/build.sh'
+    ':(exclude)lab/beam-native/build.sh' \
+    ':(exclude)lab/beam-native/edma-bql.patch'
 build_commit=$(git -C "$repo" rev-parse HEAD)
 grep -Fxq "OWRT_COMMIT=$openwrt_commit" "$repo/patches/port/BASE"
 
@@ -29,6 +30,8 @@ git -c user.name='BE7000 lab build' -c user.email='be7000-build@localhost' am "$
 printf '%s\n' "$revision" > version
 
 cp "$repo"/patches/*.patch target/linux/qualcommbe/patches-6.18/
+install -m 0644 "$repo/lab/beam-native/edma-bql.patch" \
+    target/linux/qualcommbe/patches-6.18/9590-be7000-edma-bql-lab.patch
 cp "$repo"/patches/mac80211-ath12k/*.patch package/kernel/mac80211/patches/ath12k/
 cp "$repo"/patches/mac80211-subsys/*.patch package/kernel/mac80211/patches/subsys/
 for patch_file in "$repo"/patches/tree/*.patch; do
@@ -177,6 +180,7 @@ install -m 0644 "$repo/docs/instruction/3-rollback-and-problems.txt" "$artifact/
 cp .config "$artifact/config.buildinfo"
 cp feeds.conf.default "$artifact/feeds.conf.pinned"
 cp files/etc/be7000-release "$artifact/be7000-release"
+cp "$repo/lab/beam-native/edma-bql.patch" "$artifact/"
 printf '%s\n' "$beam_commit" > "$artifact/beam-commit.txt"
 printf '%s\n' "$build_commit" > "$artifact/lab-commit.txt"
 printf '%s\n' "$openwrt_commit" > "$artifact/openwrt-commit.txt"

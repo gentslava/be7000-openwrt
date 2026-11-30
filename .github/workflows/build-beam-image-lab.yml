@@ -1,17 +1,17 @@
-name: Build Beam native NAND test image
+name: Build Beam with optional EDMA BQL
 
 on:
   push:
-    branches: [lab/beam-native-d3ad9bc]
+    branches: [lab/beam-d3ad9bc-edma-bql]
     paths:
       - .github/workflows/build-beam-image-lab.yml
-      - lab/beam-native/build.sh
+      - lab/beam-native/**
 
 permissions:
   contents: read
 
 concurrency:
-  group: beam-native-d3ad9bc
+  group: beam-d3ad9bc-edma-bql
   cancel-in-progress: true
 
 jobs:
@@ -61,7 +61,7 @@ jobs:
       - name: Upload test images
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: beam-native-nand-d3ad9bc
+          name: beam-native-nand-d3ad9bc-bql
           path: beam-image/
           if-no-files-found: error
           compression-level: 0
