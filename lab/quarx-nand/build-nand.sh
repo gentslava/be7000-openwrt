@@ -22,10 +22,12 @@ install -m 0644 "$script_dir/patches/9521-qcom-ppe-flow-stable-tx-queue.patch" \
     target/linux/qualcommbe/patches-6.18/9521-qcom-ppe-flow-stable-tx-queue.patch
 install -m 0644 "$script_dir/patches/9522-net-ethernet-qualcomm-edma-wake-completed-tx-queue.patch" \
     target/linux/qualcommbe/patches-6.18/9522-net-ethernet-qualcomm-edma-wake-completed-tx-queue.patch
+install -m 0644 "$script_dir/patches/9524-net-phy-qca8084-be7000-eth2-eee-2500t-lab.patch" \
+    target/linux/qualcommbe/patches-6.18/
 cp "$script_dir/feeds.pinned" feeds.conf
 
 # base-files uses the component after the last dash as an APK commit hash.
-printf 'r38468+129-%s\n' "${driver_commit:0:10}" > version
+printf 'r38468+130-1090428ae8\n' > version
 
 # Quarx publishes packages under the base release, with a matching kernel ABI.
 package_feed=package/system/be7000-package-feed/files/92-be7000-packages
@@ -76,6 +78,7 @@ cp "$script_dir/feeds.pinned" "$output/feeds.pinned"
 printf '%s\n' "$source_commit" > "$output/source-commit.txt"
 printf '%s\n' "$driver_commit" > "$output/driver-commit.txt"
 printf '%s\n' "$base_kernel" > "$output/kernel-abi.txt"
+sha256sum "$script_dir/patches/9524-net-phy-qca8084-be7000-eth2-eee-2500t-lab.patch" | awk '{print $1}' > "$output/eee-lab-patch.sha256"
 (
     cd "$output"
     sha256sum *.bin *.ubi > SHA256SUMS
