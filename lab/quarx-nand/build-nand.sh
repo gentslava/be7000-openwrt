@@ -84,7 +84,7 @@ printf '%s\n' "$driver_commit" > "$output/driver-commit.txt"
 printf '%s\n' "$base_kernel" > "$output/kernel-abi.txt"
 sha256sum "$script_dir/patches/9523-net-ethernet-qualcomm-edma-bql.patch" | awk '{print $1}' > "$output/bql-patch.sha256"
 sha256sum "$script_dir/patches/9526-net-pcs-ipq9574-be7000-qsdk-uniphy-eee-lab.patch" | awk '{print $1}' > "$output/eee-lab-patch.sha256"
-sha256sum "$script_dir/patches/9527-net-pcs-qcom-ipq9574-preserve-qxgmii-speed.patch" | awk "{print \\$1}" > "$output/qxgmii-reopen-patch.sha256"
+sha256sum "$script_dir/patches/9527-net-pcs-qcom-ipq9574-preserve-qxgmii-speed.patch" | cut -d " " -f 1 > "$output/qxgmii-reopen-patch.sha256"
 (
     cd "$output"
     sha256sum *.bin *.ubi > SHA256SUMS
