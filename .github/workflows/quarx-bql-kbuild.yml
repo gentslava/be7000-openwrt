@@ -1,0 +1,41 @@
+name: Verify Quarx EDMA BQL with Kbuild
+
+on:
+  push:
+    branches: [lab/quarx-bql-kbuild]
+    paths:
+      - .github/workflows/quarx-bql-kbuild.yml
+      - lab/quarx-bql-kbuild/**
+
+permissions:
+  contents: read
+
+jobs:
+  kbuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Compile EDMA BQL for ARM64 on both patch stacks
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu bc bison flex libelf-dev libssl-dev
+          repo="$RUNNER_TEMP/quarx-ref"
+          git init -q "$repo"
+          git -C "$repo" fetch --depth=1 https://github.com/Quarx2k/OpenWRT-BE7000.git e4cc90e1253faecc5ff29d1187ae1808ea404f04
+          src="$GITHUB_WORKSPACE/lab/quarx-bql-kbuild"
+          printf '%s  %s\n' 4391534a2cf2cd963afc72e923e31d4b758de993ff3c29aa10efea851c80f7fc "$src/bql.patch" | sha256sum -c -
+          bash "$src/check.sh" "$repo" "$src/bql.patch" | tee "$RUNNER_TEMP/check.log"
+          work=$(head -n1 "$RUNNER_TEMP/check.log")
+          mkdir kbuild-evidence
+          cd kbuild-evidence
+          cp "$work"/out/*.o "$work/out/kbuild.log" .
+          sha256sum ./*.o kbuild.log > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: quarx-bql-kbuild-evidence
+          path: kbuild-evidence/
+          if-no-files-found: error
+          retention-days: 7
