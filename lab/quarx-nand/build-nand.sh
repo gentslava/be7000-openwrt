@@ -20,8 +20,9 @@ cd "$tree"
 test "$(git rev-parse HEAD)" = "$source_commit"
 install -m 0644 "$script_dir/patches/9521-qcom-ppe-flow-stable-tx-queue.patch" \
     target/linux/qualcommbe/patches-6.18/9521-qcom-ppe-flow-stable-tx-queue.patch
-cp "$script_dir/feeds.pinned" feeds.confinstall -m 0644 "$script_dir/patches/9522-net-ethernet-qualcomm-edma-wake-completed-tx-queue.patch" \
+install -m 0644 "$script_dir/patches/9522-net-ethernet-qualcomm-edma-wake-completed-tx-queue.patch" \
     target/linux/qualcommbe/patches-6.18/9522-net-ethernet-qualcomm-edma-wake-completed-tx-queue.patch
+cp "$script_dir/feeds.pinned" feeds.conf
 
 # base-files uses the component after the last dash as an APK commit hash.
 printf 'r38468+129-%s\n' "${driver_commit:0:10}" > version
