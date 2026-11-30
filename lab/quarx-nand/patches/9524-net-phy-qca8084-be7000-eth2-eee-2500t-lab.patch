@@ -1,0 +1,33 @@
+Subject: [LAB PATCH] net: phy: limit 2.5G EEE advertisement on BE7000 eth2
+
+Scope the lab trial to the BE7000 QCA8084 PHY at MDIO address 3.
+Leave the supported modes, ordinary 2500BASE-T advertisement, PHY
+timing role and the other EEE advertisements alone. Phylib writes the
+updated EEE bitmap during normal autonegotiation.
+
+The boot-time PHY address mask defaults to BIT(3); zero leaves the
+advertisement read by phy_probe() alone. Other boards are unaffected.
+
+--- a/drivers/net/phy/qcom/qca808x.c
++++ b/drivers/net/phy/qcom/qca808x.c
+@@ -961,9 +961,20 @@
+ 	return qca8084_package_clock_init(shared_priv);
+ }
+ 
++static unsigned int be7000_no_eee_2500t_ports = BIT(3);
++module_param(be7000_no_eee_2500t_ports, uint, 0444);
++MODULE_PARM_DESC(be7000_no_eee_2500t_ports,
++		 "BE7000 PHY address bitmask for disabling 2500BASE-T EEE advertisement");
++
+ static int qca8084_config_init(struct phy_device *phydev)
+ {
+ 	int ret;
++
++	/* Preserve 2500BASE-T speed and the other EEE advertisements. */
++	if (of_machine_is_compatible("xiaomi,be7000") &&
++	    (be7000_no_eee_2500t_ports & BIT(phydev->mdio.addr)))
++		linkmode_clear_bit(ETHTOOL_LINK_MODE_2500baseT_Full_BIT,
++				   phydev->advertising_eee);
+ 
+ 	if (phy_package_init_once(phydev)) {
+ 		ret = qca8084_phy_package_config_init_once(phydev);
