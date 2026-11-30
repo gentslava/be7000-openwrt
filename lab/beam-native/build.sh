@@ -4,7 +4,7 @@ set -euo pipefail
 beam_commit=d3ad9bcd162c7e0fb45a39c1e06fecb4094ba7e9
 openwrt_commit=d958caff0c9ffa215dceb0718caad7d4955d8954
 revision=r20260929-d958caf
-lab_version=lab-d3ad9bc-bql
+lab_version=lab-d3ad9bc-bql-18db11e
 feed_base=main-d958caf
 target=qualcommbe/ipq95xx
 image="openwrt-qualcommbe-ipq95xx-xiaomi_be7000"
