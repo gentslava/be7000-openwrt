@@ -1,0 +1,49 @@
+name: Compile IPQ9574 PCS EEE diagnostic
+
+on:
+  push:
+    branches: [lab/beam-pcs-eee-probe]
+    paths:
+      - .github/workflows/pcs-eee-probe.yml
+      - lab/pcs-eee-probe/**
+
+permissions:
+  contents: read
+
+jobs:
+  module:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Compile the diagnostic for Beam 1.5.8
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu bc bison flex kmod libelf-dev libssl-dev
+          curl --fail --silent --show-error --location --retry 3 https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.52.tar.xz -o "$RUNNER_TEMP/linux.tar.xz"
+          tar -xJf "$RUNNER_TEMP/linux.tar.xz" -C "$RUNNER_TEMP"
+          k="$RUNNER_TEMP/linux-6.18.52"
+          src="$GITHUB_WORKSPACE/lab/pcs-eee-probe"
+          export ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
+          make -s -C "$k" defconfig
+          "$k/scripts/config" --file "$k/.config" --enable MODULES --enable MODULE_UNLOAD \
+            --disable MODVERSIONS --disable MODULE_SIG --disable PREEMPT --disable PREEMPT_VOLUNTARY \
+            --enable PREEMPT_NONE --disable PREEMPT_DYNAMIC --disable DEBUG_INFO_BTF \
+            --set-str LOCALVERSION '' --disable LOCALVERSION_AUTO
+          make -s -C "$k" olddefconfig
+          make -s -C "$k" -j"$(nproc)" modules_prepare
+          make -C "$k" M="$src" KBUILD_MODPOST_WARN=1 modules
+          d="$GITHUB_WORKSPACE/pcs-eee-module"
+          mkdir "$d"
+          cp "$src/pcs_eee_lab.ko" "$d/"
+          test "$(modinfo -F vermagic "$d/pcs_eee_lab.ko" | sed 's/[[:space:]]*$//')" = '6.18.52 SMP mod_unload aarch64'
+          readelf -h "$d/pcs_eee_lab.ko" | grep 'AArch64'
+          (cd "$d" && sha256sum pcs_eee_lab.ko > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: beam-6.18.52-pcs-eee-probe
+          path: pcs-eee-module/
+          if-no-files-found: error
+          retention-days: 7
