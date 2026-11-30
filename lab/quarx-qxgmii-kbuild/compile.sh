@@ -10,7 +10,7 @@ cpu=arm64
 cross=${CROSS_COMPILE:-aarch64-linux-gnu-}
 version=6.18.60
 sha=3c2f44ef6acc021a7ad444d9a2e6ec1ef488ff09368793d0004a6080f69d621e
-patch_sha=d6a307bdea56da291cd77b8b14d18eccdd7dc3e9f550165ecbdb7c15f68fc79f
+patch_sha=0726eaba2107baa463a1c92c17f5aec59163b34f18b908a6353de455fcb748e1
 source_file=drivers/net/pcs/pcs-qcom-ipq9574.c
 object=${source_file%.c}.o
 
@@ -23,6 +23,7 @@ for executable in "$cross"gcc "$cross"ld make gzip xz tar patch perl flex bison 
     command -v "$executable" >/dev/null
 done
 
+lab_patch=$(realpath "${5:?Supply the combined stack patch}")
 work=$(mktemp -d /tmp/quarx-pr12-kbuild.XXXXXXXX)
 printf '%s\n' "$work"
 archive=$work/linux.tar.xz
@@ -69,7 +70,7 @@ make_args=(-C "$linux" ARCH="$cpu" CROSS_COMPILE="$cross")
     cp "$linux/$object" "$work/pr-pcs.o"
     cp "$work/baseline.c" "$linux/$source_file"
     patch -f -F0 -p1 -d "$linux" <"$base_eee"
-    patch -f -F0 -p1 -d "$linux" <"$patch"
+    patch -f -F0 -p1 -d "$linux" <"$lab_patch"
     make "${make_args[@]}" KBUILD_MODPOST_WARN=1 "${object%.o}.ko"
     cp "$linux/${object%.o}.ko" "$work/"
     modinfo -F vermagic "$work/pcs-qcom-ipq9574.ko"

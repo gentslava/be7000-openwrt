@@ -17,15 +17,34 @@ link stayed up. Restoring the speed bits alone recovered the link.
 
 --- a/drivers/net/pcs/pcs-qcom-ipq9574.c
 +++ b/drivers/net/pcs/pcs-qcom-ipq9574.c
-@@ -181,2 +181,3 @@
+@@ -180,6 +180,7 @@
+ 	void __iomem *base;
+ 	struct regmap *regmap;
  	phy_interface_t interface;
 +	unsigned long qxgmii_configured;
  
-@@ -371,2 +372,3 @@
+ 	/* RX clock supplied to NSSCC */
+ 	struct clk_hw rx_hw;
+@@ -370,6 +371,7 @@
+ 
+ 	/* Assert XPCS reset */
  	reset_control_assert(qpcs->xpcs_rstc);
 +	qpcs->qxgmii_configured = 0;
  
-@@ -667,8 +669,20 @@
+ 	/* Configure PCS interface mode */
+ 	mask = PCS_MODE_SEL_MASK;
+@@ -615,7 +617,7 @@
+ 				  int index,
+ 				  phy_interface_t interface)
+ {
+-	unsigned int reg, val;
++	unsigned int reg, mask, val;
+ 	int ret;
+ 
+ 	/* Configure the XPCS for USXGMII mode if required */
+@@ -671,12 +673,25 @@
+ 		return ret;
+ 
  	reg = (index == 0) ? XPCS_MII_CTRL : XPCS_MII1_CTRL(index);
 -	/* Advertise 10G/full while AN runs; link-up applies the result */
 -	ret = regmap_update_bits(qpcs->regmap, reg,
@@ -38,17 +57,20 @@ link stayed up. Restoring the speed bits alone recovered the link.
 +	 * A MAC reopen can leave the peer PHY linked at the negotiated rate.
 +	 * Replacing that rate with 10G prevents in-band link detection.
 +	 */
-+	if (interface == PHY_INTERFACE_MODE_10G_QXGMII &&
-+	    test_bit(index, &qpcs->qxgmii_configured))
-+		ret = regmap_set_bits(qpcs->regmap, reg,
-+				      XPCS_MII_AN_EN | XPCS_DUPLEX_FULL);
-+	else
-+		ret = regmap_update_bits(qpcs->regmap, reg,
-+					 XPCS_MII_AN_EN | XPCS_SPEED_MASK | XPCS_DUPLEX_FULL,
-+					 XPCS_MII_AN_EN | XPCS_SPEED_10000 | XPCS_DUPLEX_FULL);
++	mask = XPCS_MII_AN_EN | XPCS_DUPLEX_FULL;
++	val = mask;
++	if (interface != PHY_INTERFACE_MODE_10G_QXGMII ||
++	    !test_bit(index, &qpcs->qxgmii_configured)) {
++		mask |= XPCS_SPEED_MASK;
++		val |= XPCS_SPEED_10000;
++	}
++
++	ret = regmap_update_bits(qpcs->regmap, reg, mask, val);
 +	if (ret)
 +		return ret;
 +
 +	if (interface == PHY_INTERFACE_MODE_10G_QXGMII)
 +		set_bit(index, &qpcs->qxgmii_configured);
  
+ 	if (interface == PHY_INTERFACE_MODE_10G_QXGMII &&
+ 	    be7000_qsdk_uniphy_eee && of_machine_is_compatible("xiaomi,be7000"))
