@@ -17,6 +17,9 @@
 static bool restart;
 module_param(restart, bool, 0400);
 
+static bool retain_1g;
+module_param(retain_1g, bool, 0400);
+
 static int __init be7000_pcs_probe_init(void)
 {
 	struct device *dev;
@@ -49,6 +52,19 @@ static int __init be7000_pcs_probe_init(void)
 
 	dev_info(dev, "LAN3 test before: ctrl=%#06x an=%#06x stat=%#06x dig=%#06x restart=%d\n",
 		 ctrl, an, stat, dig, restart);
+
+	if (retain_1g) {
+		const unsigned int speed_mask = BIT(13) | BIT(6) | BIT(5);
+
+		if ((ctrl & speed_mask) != (BIT(13) | BIT(6))) {
+			err = -EINVAL;
+			goto out;
+		}
+		err = regmap_update_bits(map, PCS3_MII_CTRL, speed_mask, BIT(6));
+		if (err)
+			goto out;
+		dev_info(dev, "LAN3 test restored PCS3 1G speed bits\n");
+	}
 
 	if (restart) {
 		if (!(ctrl & PCS_AN_ENABLE)) {
