@@ -48,10 +48,6 @@ static int __init pcs_eee_lab_init(void)
     pcs = bus_find_device_by_name(&platform_bus_type, NULL, "7a00000.ethernet-pcs");
     if (!pcs)
         return ret;
-    device_lock(pcs);
-    if (!pcs->driver || !of_device_is_compatible(pcs->of_node, "qcom,ipq9574-pcs"))
-        goto fail;
-
     map = dev_get_regmap(pcs, NULL);
     if (!map)
         goto fail;
@@ -86,21 +82,17 @@ static int __init pcs_eee_lab_init(void)
         }
     }
 
-    device_unlock(pcs);
     return 0;
 
 fail:
     restore_controls();
-    device_unlock(pcs);
     put_device(pcs);
     return ret;
 }
 
 static void __exit pcs_eee_lab_exit(void)
 {
-    device_lock(pcs);
     restore_controls();
-    device_unlock(pcs);
     put_device(pcs);
 }
 

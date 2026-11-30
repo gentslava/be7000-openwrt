@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: beam-pcs-eee-probe
+  cancel-in-progress: true
+
 jobs:
   module:
     runs-on: ubuntu-24.04
