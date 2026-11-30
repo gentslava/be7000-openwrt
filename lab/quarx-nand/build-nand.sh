@@ -26,10 +26,12 @@ install -m 0644 "$script_dir/patches/9526-net-pcs-ipq9574-be7000-qsdk-uniphy-eee
     target/linux/qualcommbe/patches-6.18/
 install -m 0644 "$script_dir/patches/9523-net-ethernet-qualcomm-edma-bql.patch" \
     target/linux/qualcommbe/patches-6.18/
+install -m 0644 "$script_dir/patches/9527-net-pcs-qcom-ipq9574-preserve-qxgmii-speed.patch" \
+    target/linux/qualcommbe/patches-6.18/
 cp "$script_dir/feeds.pinned" feeds.conf
 
 # base-files uses the component after the last dash as an APK commit hash.
-printf 'r38468+132-4391534a2c\n' > version
+printf 'r38468+133-4391534a2c\n' > version
 
 # Quarx publishes packages under the base release, with a matching kernel ABI.
 package_feed=package/system/be7000-package-feed/files/92-be7000-packages
@@ -82,6 +84,7 @@ printf '%s\n' "$driver_commit" > "$output/driver-commit.txt"
 printf '%s\n' "$base_kernel" > "$output/kernel-abi.txt"
 sha256sum "$script_dir/patches/9523-net-ethernet-qualcomm-edma-bql.patch" | awk '{print $1}' > "$output/bql-patch.sha256"
 sha256sum "$script_dir/patches/9526-net-pcs-ipq9574-be7000-qsdk-uniphy-eee-lab.patch" | awk '{print $1}' > "$output/eee-lab-patch.sha256"
+sha256sum "$script_dir/patches/9527-net-pcs-qcom-ipq9574-preserve-qxgmii-speed.patch" | awk "{print \\$1}" > "$output/qxgmii-reopen-patch.sha256"
 (
     cd "$output"
     sha256sum *.bin *.ubi > SHA256SUMS

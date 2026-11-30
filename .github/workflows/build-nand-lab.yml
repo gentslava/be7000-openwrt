@@ -2,7 +2,7 @@ name: Build Quarx NAND with EDMA BQL
 
 on:
   push:
-    branches: [lab/nand-flow-affinity]
+    branches: [lab/quarx-qxgmii-reopen]
     paths:
       - .github/workflows/build-nand-lab.yml
       - lab/quarx-nand/**

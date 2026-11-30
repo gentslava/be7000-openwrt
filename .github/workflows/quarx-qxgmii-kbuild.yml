@@ -1,0 +1,38 @@
+name: Verify Quarx QXGMII reopen fix with Kbuild
+
+on:
+  push:
+    branches: [lab/quarx-qxgmii-reopen]
+
+permissions:
+  contents: read
+
+jobs:
+  kbuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Compile Quarx PCS with the standalone patch and with the installed EEE patch
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu bc bison flex kmod libelf-dev libssl-dev
+          repo="$RUNNER_TEMP/quarx-ref"
+          git init -q "$repo"
+          git -C "$repo" fetch --depth=1 https://github.com/Quarx2k/OpenWRT-BE7000.git e4cc90e1253faecc5ff29d1187ae1808ea404f04
+          stack="$GITHUB_WORKSPACE/lab/quarx-nand/patches"
+          src="$GITHUB_WORKSPACE/lab/quarx-qxgmii-kbuild"
+          bash "$src/compile.sh" "$repo" "$stack/9527-net-pcs-qcom-ipq9574-preserve-qxgmii-speed.patch" "$stack/9526-net-pcs-ipq9574-be7000-qsdk-uniphy-eee-lab.patch" "$src/kernel.seed" | tee "$RUNNER_TEMP/check.log"
+          work=$(head -n1 "$RUNNER_TEMP/check.log")
+          mkdir kbuild-evidence
+          cd kbuild-evidence
+          cp "$work/pr-pcs.o" "$work/pcs-qcom-ipq9574.ko" "$work/kbuild.log" .
+          sha256sum pr-pcs.o pcs-qcom-ipq9574.ko kbuild.log > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: quarx-qxgmii-reopen-kbuild
+          path: kbuild-evidence/
+          if-no-files-found: error
+          retention-days: 7
