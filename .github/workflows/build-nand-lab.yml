@@ -1,4 +1,4 @@
-name: Build Quarx NAND with SoC PCS EEE setup
+name: Build Quarx NAND with EDMA BQL
 
 on:
   push:
@@ -60,7 +60,7 @@ jobs:
       - name: Upload test candidate
         uses: actions/upload-artifact@v4
         with:
-          name: quarx-be7000-nand-uniphy-eee-lab
+          name: quarx-be7000-nand-bql-lab
           path: artifact/
           if-no-files-found: error
       - name: Save compiler cache
