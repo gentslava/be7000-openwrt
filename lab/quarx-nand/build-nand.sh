@@ -2,7 +2,7 @@
 set -euo pipefail
 
 source_commit=e4cc90e1253faecc5ff29d1187ae1808ea404f04
-driver_commit=7723aff0ca77fa5c55c09f0eaab7b8a503a3d407
+driver_commit=5a43e08c9bbbd9ad38671ed81152dc125403766d
 base_revision=r38468+127-ecd9120f04
 base_kernel=6.18.60~e09e0ab8f31e117b6989f858bf366c8e-r1
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -20,9 +20,11 @@ cd "$tree"
 test "$(git rev-parse HEAD)" = "$source_commit"
 install -m 0644 "$script_dir/patches/9521-qcom-ppe-flow-stable-tx-queue.patch" \
     target/linux/qualcommbe/patches-6.18/9521-qcom-ppe-flow-stable-tx-queue.patch
-cp "$script_dir/feeds.pinned" feeds.conf
+cp "$script_dir/feeds.pinned" feeds.confinstall -m 0644 "$script_dir/patches/9522-net-ethernet-qualcomm-edma-wake-completed-tx-queue.patch" \
+    target/linux/qualcommbe/patches-6.18/9522-net-ethernet-qualcomm-edma-wake-completed-tx-queue.patch
+
 # base-files uses the component after the last dash as an APK commit hash.
-printf 'r38468+128-%s\n' "${driver_commit:0:10}" > version
+printf 'r38468+129-%s\n' "${driver_commit:0:10}" > version
 
 # Quarx publishes packages under the base release, with a matching kernel ABI.
 package_feed=package/system/be7000-package-feed/files/92-be7000-packages
