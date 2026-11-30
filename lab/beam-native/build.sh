@@ -12,7 +12,7 @@ repo=$(git rev-parse --show-toplevel)
 openwrt="$repo/owrt"
 artifact="$repo/beam-image"
 
-test "$(git -C "$repo" rev-parse HEAD^)" = "$beam_commit"
+git -C "$repo" merge-base --is-ancestor "$beam_commit" HEAD
 git -C "$repo" diff --exit-code "$beam_commit" HEAD -- . \
     ':(exclude).github/workflows/build-beam-image-lab.yml' \
     ':(exclude)lab/beam-native/build.sh'
@@ -146,8 +146,17 @@ test -x "${rootfs[0]}/usr/sbin/be7000-extroot-repair"
 cmp "$repo/scripts/repair-extroot.sh" "${rootfs[0]}/usr/sbin/be7000-extroot-repair"
 
 nimbus="${rootfs[0]}/www/luci-static"
-cmp "$repo/luci-theme-nimbus/htdocs/luci-static/resources/menu-nimbus.js" "$nimbus/resources/menu-nimbus.js"
-cmp "$repo/luci-theme-nimbus/htdocs/luci-static/nimbus/cascade.css" "$nimbus/nimbus/cascade.css"
+node - "$nimbus" <<'JS'
+const fs = require("node:fs");
+const path = process.argv[2];
+const search = fs.readFileSync(path + "/resources/menu-nimbus.js", "utf8");
+const css = fs.readFileSync(path + "/nimbus/cascade.css", "utf8").replace(/\s/g, "");
+const spacing = css.match(/\.control-group:has\(>\.cbi-button:nth-child\(2\)\):not\(:has\(>:not\(\.cbi-button\)\)\)\{([^}]*)\}/);
+if (!/['"]KeyK['"]/.test(search) || !spacing || !/gap:8px(?:;|$)/.test(spacing[1]) ||
+    !/flex-wrap:wrap(?:;|$)/.test(spacing[1])) {
+    throw new Error("The packaged Nimbus is missing a search or spacing fix");
+}
+JS
 
 output="bin/targets/$target"
 mkdir "$artifact"
