@@ -31,7 +31,7 @@ jobs:
           k="$RUNNER_TEMP/linux-6.18.52"
           src="$GITHUB_WORKSPACE/lab/pcs-eee-probe"
           export ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
-          make -s -C "$k" defconfig
+          cp "$src/kernel.seed" "$k/.config"
           "$k/scripts/config" --file "$k/.config" --enable MODULES --enable MODULE_UNLOAD \
             --disable MODVERSIONS --disable MODULE_SIG --disable PREEMPT --disable PREEMPT_VOLUNTARY \
             --enable PREEMPT_NONE --disable PREEMPT_DYNAMIC --disable DEBUG_INFO_BTF \
@@ -42,6 +42,7 @@ jobs:
           d="$GITHUB_WORKSPACE/pcs-eee-module"
           mkdir "$d"
           cp "$src/pcs_eee_lab.ko" "$d/"
+          test "$(readelf -SW "$d/pcs_eee_lab.ko" | awk '/\.gnu.linkonce.this_module[[:space:]]+PROGBITS/ {print $7}')" = 0002c0
           test "$(modinfo -F vermagic "$d/pcs_eee_lab.ko" | sed 's/[[:space:]]*$//')" = '6.18.52 SMP mod_unload aarch64'
           readelf -h "$d/pcs_eee_lab.ko" | grep 'AArch64'
           (cd "$d" && sha256sum pcs_eee_lab.ko > SHA256SUMS)
