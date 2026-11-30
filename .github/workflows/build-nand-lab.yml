@@ -1,4 +1,4 @@
-name: Build Quarx NAND 2.5G EEE lab
+name: Build Quarx NAND with SoC PCS EEE setup
 
 on:
   push:
@@ -60,7 +60,7 @@ jobs:
       - name: Upload test candidate
         uses: actions/upload-artifact@v4
         with:
-          name: quarx-be7000-nand-eth2-eee-lab
+          name: quarx-be7000-nand-uniphy-eee-lab
           path: artifact/
           if-no-files-found: error
       - name: Save compiler cache
