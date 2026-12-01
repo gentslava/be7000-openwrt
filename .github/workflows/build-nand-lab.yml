@@ -2,7 +2,7 @@ name: Build Quarx NAND with EDMA BQL
 
 on:
   push:
-    branches: [lab/quarx-mlo-ackba]
+    branches: [lab/nand-flow-affinity]
     paths:
       - .github/workflows/build-nand-lab.yml
       - lab/quarx-nand/**
@@ -36,16 +36,12 @@ jobs:
       - name: Restore the pinned BPF compiler
         uses: actions/cache/restore@v4
         with:
+          fail-on-cache-miss: true
           path: ${{ runner.temp }}/${{ env.BE7000_BPF_ARCHIVE }}
           key: be7000-llvm-bpf-${{ env.BE7000_BPF_SHA256 }}
-      - name: Fetch and verify the pinned BPF compiler
+      - name: Verify the pinned BPF compiler
         run: |
           archive="$RUNNER_TEMP/$BE7000_BPF_ARCHIVE"
-          if [ ! -f "$archive" ]; then
-            curl --fail --silent --show-error --location --retry 3 \
-              "https://downloads.openwrt.org/snapshots/targets/x86/64/$BE7000_BPF_ARCHIVE" \
-              --output "$archive"
-          fi
           printf '%s  %s\n' "$BE7000_BPF_SHA256" "$archive" \
             | sha256sum --check
           printf 'LLVM_BPF_ARCHIVE=%s\n' "$archive" >> "$GITHUB_ENV"
