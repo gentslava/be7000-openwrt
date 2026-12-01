@@ -3,6 +3,7 @@ set -euo pipefail
 
 source_commit=e4cc90e1253faecc5ff29d1187ae1808ea404f04
 driver_commit=5a43e08c9bbbd9ad38671ed81152dc125403766d
+mlo_fix_commit=15b63ba911168cc03f56ba313ef7689beb41ae53
 base_revision=r38468+127-ecd9120f04
 base_kernel=6.18.60~e09e0ab8f31e117b6989f858bf366c8e-r1
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -18,6 +19,11 @@ git -C "$tree" fetch --depth=1 https://github.com/Quarx2k/OpenWRT-BE7000.git "$s
 git -C "$tree" checkout --detach FETCH_HEAD
 cd "$tree"
 test "$(git rev-parse HEAD)" = "$source_commit"
+mlo_helper=package/utils/luci-app-be7000-wifi/root/usr/libexec/be7000-wifi
+git apply --check "$script_dir/patches/be7000-mlo-fixed-channel-scan.patch"
+git apply "$script_dir/patches/be7000-mlo-fixed-channel-scan.patch"
+printf '%s  %s\n' '4d16981abc3bfbec8cb6f331e16a9fd078465c9491651c3a79e348a3927ab81c' "$mlo_helper" | sha256sum --check
+bash -n "$mlo_helper"
 install -m 0644 "$script_dir/patches/9521-qcom-ppe-flow-stable-tx-queue.patch" \
     target/linux/qualcommbe/patches-6.18/9521-qcom-ppe-flow-stable-tx-queue.patch
 install -m 0644 "$script_dir/patches/9522-net-ethernet-qualcomm-edma-wake-completed-tx-queue.patch" \
@@ -31,7 +37,7 @@ install -m 0644 "$script_dir/patches/9527-net-pcs-qcom-ipq9574-preserve-qxgmii-s
 cp "$script_dir/feeds.pinned" feeds.conf
 
 # base-files uses the component after the last dash as an APK commit hash.
-printf 'r38468+133-4391534a2c\n' > version
+printf 'r38468+134-15b63ba911\n' > version
 
 # Quarx publishes packages under the base release, with a matching kernel ABI.
 package_feed=package/system/be7000-package-feed/files/92-be7000-packages
@@ -63,6 +69,10 @@ fi
 make download -j"$jobs"
 make -j"$jobs" V=s
 
+installed_helper=$(find build_dir -path '*/root-qualcommbe/usr/libexec/be7000-wifi' -type f -print -quit)
+test -n "$installed_helper"
+cmp "$mlo_helper" "$installed_helper"
+
 images=bin/targets/qualcommbe/ipq95xx
 test -s "$images/packages/kernel-$base_kernel.apk"
 sysupgrade=$(find "$images" -maxdepth 1 -name '*-xiaomi_be7000-nand-squashfs-sysupgrade.bin')
@@ -78,6 +88,8 @@ install -m 0644 "$factory" "$output/"
 find "$images" -maxdepth 1 -name '*-xiaomi_be7000-nand-*.manifest' -exec cp '{}' "$output/" ';'
 cp .config "$output/config.buildinfo"
 cp version "$output/version"
+printf '%s\n' "$mlo_fix_commit" > "$output/mlo-fix-commit.txt"
+sha256sum "$installed_helper" | awk '{print $1}' > "$output/mlo-helper.sha256"
 cp "$script_dir/feeds.pinned" "$output/feeds.pinned"
 printf '%s\n' "$source_commit" > "$output/source-commit.txt"
 printf '%s\n' "$driver_commit" > "$output/driver-commit.txt"
