@@ -34,10 +34,12 @@ install -m 0644 "$script_dir/patches/9523-net-ethernet-qualcomm-edma-bql.patch" 
     target/linux/qualcommbe/patches-6.18/
 install -m 0644 "$script_dir/patches/9527-net-pcs-qcom-ipq9574-preserve-qxgmii-speed.patch" \
     target/linux/qualcommbe/patches-6.18/
+install -m 0644 "$script_dir/patches/997-ath12k-lab-report-link-peer-ack-ba-stats.patch" \
+    package/kernel/mac80211/patches/ath12k/
 cp "$script_dir/feeds.pinned" feeds.conf
 
 # base-files uses the component after the last dash as an APK commit hash.
-printf 'r38468+134-15b63ba911\n' > version
+printf 'r38468+135-9cc157c343\n' > version
 
 # Quarx publishes packages under the base release, with a matching kernel ABI.
 package_feed=package/system/be7000-package-feed/files/92-be7000-packages
@@ -72,6 +74,10 @@ make -j"$jobs" V=s
 installed_helper=$(find build_dir -path '*/root-qualcommbe/usr/libexec/be7000-wifi' -type f -print -quit)
 test -n "$installed_helper"
 cmp "$mlo_helper" "$installed_helper"
+installed_ath12k=$(find build_dir -path '*/root-qualcommbe/lib/modules/*/ath12k.ko' -type f -print -quit)
+test -n "$installed_ath12k"
+grep -aqF 'tx_ack_ba' "$installed_ath12k"
+sha256sum "$script_dir/patches/997-ath12k-lab-report-link-peer-ack-ba-stats.patch" | awk '{print $1}' > "$output/mlo-ack-ba-patch.sha256"
 
 images=bin/targets/qualcommbe/ipq95xx
 test -s "$images/packages/kernel-$base_kernel.apk"
